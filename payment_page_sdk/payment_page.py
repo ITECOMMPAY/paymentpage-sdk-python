@@ -33,6 +33,24 @@ class PaymentPage(object):
         :param Payment payment:
         :return:
         """
+        params = self.__sanitize_params(payment.get_params())
+
         return self.__baseUrl + '?' \
-            + urllib.parse.urlencode(payment.get_params()) \
-            + '&signature=' + urllib.parse.quote_plus(self.__signatureHandler.sign(payment.get_params()))
+            + urllib.parse.urlencode(params) \
+            + '&signature=' + urllib.parse.quote_plus(self.__signatureHandler.sign(params))
+
+    def __sanitize_params(self, params):
+        """
+        Remove signature delimiter from parameter keys and string values
+
+        :param params:
+        :return:
+        """
+        if isinstance(params, dict):
+            return {self.__sanitize_params(key): self.__sanitize_params(value) for key, value in params.items()}
+        if isinstance(params, list):
+            return [self.__sanitize_params(value) for value in params]
+        if isinstance(params, str):
+            return params.replace(SignatureHandler.ITEMS_DELIMITER, '')
+
+        return params
