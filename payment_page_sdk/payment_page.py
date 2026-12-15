@@ -1,4 +1,3 @@
-
 import urllib.parse
 from payment_page_sdk.signature_handler import SignatureHandler
 from payment_page_sdk.payment import Payment
@@ -33,11 +32,34 @@ class PaymentPage(object):
         :param Payment payment:
         :return:
         """
-        params = self.__sanitize_params(payment.get_params())
+        params = payment.get_params()
+        self.__validate_params(params)
+        params = self.__sanitize_params(params)
 
         return self.__baseUrl + '?' \
             + urllib.parse.urlencode(params) \
             + '&signature=' + urllib.parse.quote_plus(self.__signatureHandler.sign(params))
+
+    @classmethod
+    def __validate_params(cls, params, path=''):
+        """
+        Payment Page accepts only scalar values, arrays are not supported
+
+        :param params:
+        :param path:
+        :return:
+        :raises ValueError: if an array is found in params
+        """
+        if isinstance(params, dict):
+            for key, value in params.items():
+                cls.__validate_params(value, f'{path}.{key}' if path else str(key))
+        elif isinstance(params, (list, tuple, set)):
+            # SignatureHandler keeps its own array handling for callback verification
+            raise ValueError(
+                f'Parameter {path!r} has unsupported type {type(params).__name__}: '
+                f'Payment Page accepts only scalar values. '
+                f'Serialize it to a string (e.g. json.dumps or Base64) before passing it to Payment.'
+            )
 
     def __sanitize_params(self, params):
         """
@@ -48,8 +70,6 @@ class PaymentPage(object):
         """
         if isinstance(params, dict):
             return {self.__sanitize_params(key): self.__sanitize_params(value) for key, value in params.items()}
-        if isinstance(params, list):
-            return [self.__sanitize_params(value) for value in params]
         if isinstance(params, str):
             return params.replace(SignatureHandler.ITEMS_DELIMITER, '')
 

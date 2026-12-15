@@ -39,3 +39,10 @@ class PaymentPageTest(unittest.TestCase):
             urlparse.parse_qs(urlparse.urlparse(self.compare_url_with_semicolons).query),
             urlparse.parse_qs(urlparse.urlparse(self.payment_page.get_url(payment)).query)
         )
+
+    def test_array_param_raises(self):
+        payment = Payment('1', 'test-payment')
+        payment.payment_description = ['a', 'b']
+        with self.assertRaises(ValueError) as ctx:
+            self.payment_page.get_url(payment)
+        self.assertIn('payment_description', str(ctx.exception))
